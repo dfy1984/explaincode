@@ -1,0 +1,14 @@
+.vscode/**
+src/**
+test/**
+out/**
+scripts/**
+node_modules/**
+esbuild.mjs
+eslint.config.mjs
+tsconfig.json
+.vscode-test.mjs
+.gitignore
+*.map
+**/*.map
+*.vsix

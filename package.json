@@ -1,0 +1,297 @@
+{
+  "name": "explaincode",
+  "displayName": "ExplainCode",
+  "description": "用你的母语在代码行旁解释文件、方法、关键行和变量，并缓存 LLM 结果",
+  "version": "0.1.0",
+  "publisher": "explaincode",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dfy1984/explaincode.git"
+  },
+  "engines": {
+    "vscode": "^1.146.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "keywords": [
+    "explain",
+    "documentation",
+    "llm",
+    "chinese",
+    "code understanding"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "ExplainCode 会读取工作区代码并发送到你配置的 LLM 服务。"
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "explaincode.showOrGenerate",
+        "title": "ExplainCode: 显示或生成当前文件解释",
+        "icon": "$(book)"
+      },
+      {
+        "command": "explaincode.toggle",
+        "title": "ExplainCode: 显示/隐藏当前文件解释",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "explaincode.regenerate",
+        "title": "ExplainCode: 重新生成当前文件解释",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "explaincode.showReport",
+        "title": "ExplainCode: 打开完整解释报告",
+        "icon": "$(output)"
+      },
+      {
+        "command": "explaincode.clearFileCache",
+        "title": "ExplainCode: 清除当前文件缓存"
+      },
+      {
+        "command": "explaincode.clearWorkspaceCache",
+        "title": "ExplainCode: 清除当前工作区缓存"
+      },
+      {
+        "command": "explaincode.openCacheFolder",
+        "title": "ExplainCode: 打开缓存目录"
+      },
+      {
+        "command": "explaincode.configure",
+        "title": "ExplainCode: 配置模型与接口"
+      },
+      {
+        "command": "explaincode.setApiKey",
+        "title": "ExplainCode: 设置 API Key"
+      },
+      {
+        "command": "explaincode.showOutput",
+        "title": "ExplainCode: 显示输出日志"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "explaincode.toggle",
+          "when": "explaincode.supportsCurrentFile",
+          "group": "navigation@1"
+        },
+        {
+          "command": "explaincode.regenerate",
+          "when": "explaincode.supportsCurrentFile",
+          "group": "navigation@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "explaincode.showOrGenerate",
+          "when": "editorTextFocus"
+        },
+        {
+          "command": "explaincode.toggle",
+          "when": "editorTextFocus"
+        },
+        {
+          "command": "explaincode.regenerate",
+          "when": "editorTextFocus"
+        },
+        {
+          "command": "explaincode.showReport",
+          "when": "editorTextFocus"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "ExplainCode",
+      "properties": {
+        "explaincode.language": {
+          "type": "string",
+          "default": "zh-CN",
+          "description": "解释输出语言，例如 zh-CN、en、ja。"
+        },
+        "explaincode.languageIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "typescript",
+            "typescriptreact",
+            "javascript",
+            "javascriptreact",
+            "python",
+            "java"
+          ],
+          "description": "启用 ExplainCode 的 VS Code languageId。"
+        },
+        "explaincode.llm.baseUrl": {
+          "type": "string",
+          "default": "",
+          "description": "OpenAI 兼容接口地址，例如 https://api.deepseek.com/v1。"
+        },
+        "explaincode.llm.model": {
+          "type": "string",
+          "default": "",
+          "description": "模型名称，例如 deepseek-chat。"
+        },
+        "explaincode.llm.temperature": {
+          "type": "number",
+          "default": 0.2,
+          "minimum": 0,
+          "maximum": 2,
+          "description": "LLM 温度。"
+        },
+        "explaincode.llm.maxOutputTokens": {
+          "type": "integer",
+          "default": 8192,
+          "minimum": 512,
+          "description": "单次 LLM 调用的最大输出 token 数。"
+        },
+        "explaincode.context.maxInputTokens": {
+          "type": "integer",
+          "default": 48000,
+          "minimum": 4000,
+          "description": "发送给 LLM 的上下文输入预算（估算值）。"
+        },
+        "explaincode.context.maxDependencyFiles": {
+          "type": "integer",
+          "default": 8,
+          "minimum": 0,
+          "maximum": 30,
+          "description": "随同目标文件发送内容的最大依赖文件数。"
+        },
+        "explaincode.context.maxIndexedFiles": {
+          "type": "integer",
+          "default": 3000,
+          "minimum": 100,
+          "description": "构建工作区导入索引时扫描的最大文件数。"
+        },
+        "explaincode.context.includeReverseDependencies": {
+          "type": "boolean",
+          "default": true,
+          "description": "分析哪些文件依赖/使用了当前文件。"
+        },
+        "explaincode.context.sendDependencyContent": {
+          "type": "boolean",
+          "default": true,
+          "description": "允许把依赖文件的内容发送给 LLM；关闭后只发送路径和符号信息。"
+        },
+        "explaincode.context.exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "额外的排除 glob；始终排除 node_modules、.git、构建产物、密钥文件等。"
+        },
+        "explaincode.display.methods": {
+          "type": "string",
+          "enum": [
+            "above",
+            "right",
+            "hover-only"
+          ],
+          "default": "above",
+          "description": "方法/类解释的显示位置。"
+        },
+        "explaincode.display.lines": {
+          "type": "string",
+          "enum": [
+            "above",
+            "right",
+            "hover-only"
+          ],
+          "default": "right",
+          "description": "行级解释的显示位置。"
+        },
+        "explaincode.display.variables": {
+          "type": "string",
+          "enum": [
+            "above",
+            "right",
+            "hover-only"
+          ],
+          "default": "right",
+          "description": "重要变量解释的显示位置。"
+        },
+        "explaincode.display.maxInlineChars": {
+          "type": "integer",
+          "default": 120,
+          "minimum": 20,
+          "maximum": 1000,
+          "description": "行内显示的截断长度；完整内容始终可通过悬停/报告查看。"
+        },
+        "explaincode.display.showDependencySummaries": {
+          "type": "boolean",
+          "default": true,
+          "description": "在 import 行旁显示依赖文件的初步说明。"
+        },
+        "explaincode.generation.maxLineAnnotations": {
+          "type": "integer",
+          "default": 80,
+          "minimum": 0,
+          "maximum": 500,
+          "description": "每个文件最多保留的行级解释数量。"
+        },
+        "explaincode.cache.location": {
+          "type": "string",
+          "enum": [
+            "storage",
+            "workspace"
+          ],
+          "default": "storage",
+          "description": "缓存位置。storage 位于扩展工作区存储（工程目录外）；workspace 位于工程内 .explaincode-cache/。"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "node esbuild.mjs",
+    "compile:prod": "node esbuild.mjs --production",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "compile:test": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "check:readonly": "node scripts/check-readonly.mjs",
+    "check": "npm run typecheck && npm run lint && npm run check:readonly",
+    "test:unit": "npm run compile:test && mocha \"out/test/unit/**/*.test.js\" --timeout 15000",
+    "test:integration": "npm run compile && npm run compile:test && vscode-test",
+    "test": "npm run test:unit && npm run test:integration",
+    "vscode:prepublish": "npm run check && npm run compile:prod",
+    "package": "npm run check && npm run compile:prod && vsce package --no-dependencies"
+  },
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "^3.0.105",
+    "ai": "^7.1.5",
+    "minimatch": "^11.0.13",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.18.0",
+    "@types/vscode": "^1.146.0",
+    "@vscode/test-cli": "^0.0.16",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "mocha": "^12.0.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.75.0"
+  }
+}
